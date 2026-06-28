@@ -4,41 +4,41 @@
  * renders adaptive advice cards, monitors DPDP consents, and manages step-up auth.
  */
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://avatarbase.onrender.com";
 
 // ── Mock data fallback (used when backend is offline) ──────────────────
 const MOCK_DATA = {
-  profile: { user_id: "11111111-1111-1111-1111-111111111111", name: "Arjun Sharma", lifecycle_segment: "YOUNG_EMPLOYED", wealth_health_score: 56, current_balance_paise: 1000000 },
-  transactions: [{ spend_category: "SALARY", direction: "C", amount_paise: 8500000 }],
-  holdings: [
-    { asset_class: "EQUITY", current_value_paise: 6000000, instrument_name: "NIFTY50 Index Fund", instrument_type: "EQUITY", sector: "DIVERSIFIED" },
-    { asset_class: "DEBT",   current_value_paise: 2000000, instrument_name: "Liquid Fund",        instrument_type: "DEBT",   sector: "LIQUID" }
-  ],
-  total_investments_paise: 8000000,
-  consents: [
-    { data_category: "SPENDING_ANALYSIS", consent_status: "GRANTED" },
-    { data_category: "INVESTMENT_DATA",   consent_status: "GRANTED" },
-    { data_category: "TAX_PROFILING",     consent_status: "GRANTED" },
-    { data_category: "INSURANCE_DATA",    consent_status: "GRANTED" }
-  ],
-  tax_profile: { sec_80c_remaining_paise: 15000000, fd_interest_earned_paise: 0 }
+    profile: { user_id: "11111111-1111-1111-1111-111111111111", name: "Arjun Sharma", lifecycle_segment: "YOUNG_EMPLOYED", wealth_health_score: 56, current_balance_paise: 1000000 },
+    transactions: [{ spend_category: "SALARY", direction: "C", amount_paise: 8500000 }],
+    holdings: [
+        { asset_class: "EQUITY", current_value_paise: 6000000, instrument_name: "NIFTY50 Index Fund", instrument_type: "EQUITY", sector: "DIVERSIFIED" },
+        { asset_class: "DEBT", current_value_paise: 2000000, instrument_name: "Liquid Fund", instrument_type: "DEBT", sector: "LIQUID" }
+    ],
+    total_investments_paise: 8000000,
+    consents: [
+        { data_category: "SPENDING_ANALYSIS", consent_status: "GRANTED" },
+        { data_category: "INVESTMENT_DATA", consent_status: "GRANTED" },
+        { data_category: "TAX_PROFILING", consent_status: "GRANTED" },
+        { data_category: "INSURANCE_DATA", consent_status: "GRANTED" }
+    ],
+    tax_profile: { sec_80c_remaining_paise: 15000000, fd_interest_earned_paise: 0 }
 };
 
 const MOCK_CARDS = [
-  { cardId: "mock-whs", type: "WHS_IMPROVEMENT", segment: "YOUNG_EMPLOYED", accent: "whs", typeBadge: "Wealth Health", what: "Your Wealth Health Score is 56/100 — Grade C", why: "Strengthen your insurance cover and rebalance equity holdings to improve your score.", actionLabel: "Review Insurance & Rebalance", actionUrl: "/plan/whs-improvement", authLevel: 1, disclosure: "WHS is an illustrative dashboard index indicator, not a yield guarantee.", dataUsed: ["PORTFOLIO_DATA", "INSURANCE_DATA"], explainRef: "/why/mock-whs", confidence: 0.90, isTimeSensitive: false, createdAt: new Date().toISOString() },
-  { cardId: "mock-tax", type: "TAX_80C", segment: "YOUNG_EMPLOYED", accent: "tax", typeBadge: "Tax Savings", what: "Invest ₹1,50,000 before March 31 — save up to ₹45,000 in tax.", why: "You have ₹1,50,000 left in your Section 80C limit this year. Deploying into ELSS lowers taxable income directly.", actionLabel: "Invest in ELSS Now", actionUrl: "/invest/80c", authLevel: 2, disclosure: "General tax-planning information. Consult a CA for final filings.", dataUsed: ["TAX_PROFILE", "TRANSACTION_HISTORY"], explainRef: "/why/mock-tax", confidence: 0.92, isTimeSensitive: true, createdAt: new Date().toISOString() },
-  { cardId: "mock-salary", type: "SALARY_SPLIT", segment: "YOUNG_EMPLOYED", accent: "salary", typeBadge: "Salary Day Splitter", what: "Your salary of ₹85,000 is credited. Here is the smart split.", why: "We suggest ₹10K emergency fund, ₹15K ELSS SIP, ₹3K NPS — saving ~₹2,400 in taxes.", actionLabel: "Confirm Split & Invest", actionUrl: "/salary-split/confirm", authLevel: 2, disclosure: "SEBI: Investments subject to market risks. Not a registered IA.", dataUsed: ["TRANSACTION_HISTORY", "TAX_PROFILE", "PORTFOLIO_DATA"], explainRef: "/why/mock-salary", confidence: 0.91, isTimeSensitive: true, createdAt: new Date().toISOString() }
+    { cardId: "mock-whs", type: "WHS_IMPROVEMENT", segment: "YOUNG_EMPLOYED", accent: "whs", typeBadge: "Wealth Health", what: "Your Wealth Health Score is 56/100 — Grade C", why: "Strengthen your insurance cover and rebalance equity holdings to improve your score.", actionLabel: "Review Insurance & Rebalance", actionUrl: "/plan/whs-improvement", authLevel: 1, disclosure: "WHS is an illustrative dashboard index indicator, not a yield guarantee.", dataUsed: ["PORTFOLIO_DATA", "INSURANCE_DATA"], explainRef: "/why/mock-whs", confidence: 0.90, isTimeSensitive: false, createdAt: new Date().toISOString() },
+    { cardId: "mock-tax", type: "TAX_80C", segment: "YOUNG_EMPLOYED", accent: "tax", typeBadge: "Tax Savings", what: "Invest ₹1,50,000 before March 31 — save up to ₹45,000 in tax.", why: "You have ₹1,50,000 left in your Section 80C limit this year. Deploying into ELSS lowers taxable income directly.", actionLabel: "Invest in ELSS Now", actionUrl: "/invest/80c", authLevel: 2, disclosure: "General tax-planning information. Consult a CA for final filings.", dataUsed: ["TAX_PROFILE", "TRANSACTION_HISTORY"], explainRef: "/why/mock-tax", confidence: 0.92, isTimeSensitive: true, createdAt: new Date().toISOString() },
+    { cardId: "mock-salary", type: "SALARY_SPLIT", segment: "YOUNG_EMPLOYED", accent: "salary", typeBadge: "Salary Day Splitter", what: "Your salary of ₹85,000 is credited. Here is the smart split.", why: "We suggest ₹10K emergency fund, ₹15K ELSS SIP, ₹3K NPS — saving ~₹2,400 in taxes.", actionLabel: "Confirm Split & Invest", actionUrl: "/salary-split/confirm", authLevel: 2, disclosure: "SEBI: Investments subject to market risks. Not a registered IA.", dataUsed: ["TRANSACTION_HISTORY", "TAX_PROFILE", "PORTFOLIO_DATA"], explainRef: "/why/mock-salary", confidence: 0.91, isTimeSensitive: true, createdAt: new Date().toISOString() }
 ];
 
 async function apiFetch(url, options = {}) {
-  try {
-    const res = await fetch(url, options);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch (err) {
-    console.warn(`[Avatar Base] API unreachable (${url}), using mock data.`);
-    return null; // Callers check for null and use mock
-  }
+    try {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } catch (err) {
+        console.warn(`[Avatar Base] API unreachable (${url}), using mock data.`);
+        return null; // Callers check for null and use mock
+    }
 }
 
 // State
@@ -64,11 +64,11 @@ const PERSONA_METADATA = {
 
 document.addEventListener("DOMContentLoaded", () => {
     console.log("Initializing Avatar Base Dashboard...");
-    
+
     setupEventListeners();
     initTheme();
     checkAuthStatus();
-    
+
     // Sync theme to all iframes when they load or if already loaded
     document.querySelectorAll("iframe").forEach(iframe => {
         iframe.onload = () => syncIframeTheme(iframe);
@@ -86,18 +86,18 @@ function checkAuthStatus() {
     const loggedInId = sessionStorage.getItem("loggedInUserId");
     const loggedInSegment = sessionStorage.getItem("loggedInUserSegment");
     const loggedInName = sessionStorage.getItem("loggedInUserName");
-    
+
     const overlay = document.getElementById("authOverlay");
     if (loggedInId) {
         currentUserId = loggedInId;
         currentUserSegment = loggedInSegment;
-        
+
         if (overlay) overlay.classList.add("hidden");
-        
+
         // Populate profile card badge
         document.getElementById("sidebarProfileName").textContent = loggedInName;
         document.getElementById("sidebarProfileRole").textContent = getSegmentLabel(loggedInSegment);
-        
+
         // Populate sidebar profile avatar
         const avatarMap = {
             "11111111-1111-1111-1111-111111111111": "./images/avatar_arjun.png",
@@ -109,13 +109,13 @@ function checkAuthStatus() {
         if (sidebarAvatarIcon && avatarMap[loggedInId]) {
             sidebarAvatarIcon.innerHTML = `<img src="${avatarMap[loggedInId]}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
         }
-        
+
         // Set values in settings configurations
         const riskSelect = document.getElementById("settingsRiskProfile");
         if (riskSelect) {
             riskSelect.value = getRiskProfileForUser(loggedInId);
         }
-        
+
         loadDashboard(loggedInId);
         populateFamilyTable();
     } else {
@@ -208,8 +208,8 @@ function populateFamilyTable() {
 
     tableBody.innerHTML = familyMembers.map(m => {
         const color = scoreColor(m.score);
-        const statusBadgeStyle = m.status === "Protected" 
-            ? "background: rgba(16, 185, 129, 0.1); color: var(--text-success); border: 1px solid rgba(16, 185, 129, 0.2);" 
+        const statusBadgeStyle = m.status === "Protected"
+            ? "background: rgba(16, 185, 129, 0.1); color: var(--text-success); border: 1px solid rgba(16, 185, 129, 0.2);"
             : "background: rgba(59, 130, 246, 0.1); color: var(--text-accent); border: 1px solid rgba(59, 130, 246, 0.2);";
         return `
             <tr>
@@ -249,10 +249,10 @@ function setupEventListeners() {
 
             // ── Mock credentials for guaranteed demo fallback ─────────────
             const MOCK_CREDENTIALS = {
-                "arjun":  { user_id: "11111111-1111-1111-1111-111111111111", name: "Arjun Sharma",  segment: "YOUNG_EMPLOYED" },
-                "meena":  { user_id: "22222222-2222-2222-2222-222222222222", name: "Meena Devi",    segment: "SENIOR"         },
-                "priya":  { user_id: "33333333-3333-3333-3333-333333333333", name: "Priya Iyer",    segment: "STUDENT"        },
-                "rahul":  { user_id: "44444444-4444-4444-4444-444444444444", name: "Rahul (Minor)", segment: "CHILD"          }
+                "arjun": { user_id: "11111111-1111-1111-1111-111111111111", name: "Arjun Sharma", segment: "YOUNG_EMPLOYED" },
+                "meena": { user_id: "22222222-2222-2222-2222-222222222222", name: "Meena Devi", segment: "SENIOR" },
+                "priya": { user_id: "33333333-3333-3333-3333-333333333333", name: "Priya Iyer", segment: "STUDENT" },
+                "rahul": { user_id: "44444444-4444-4444-4444-444444444444", name: "Rahul (Minor)", segment: "CHILD" }
             };
 
             let data = null;
@@ -343,7 +343,7 @@ function setupEventListeners() {
             const otpCodeVal = document.getElementById("loginOtpCode").value.trim();
             const errEl = document.getElementById("mfaOverlayErrorMsg");
             errEl.style.display = "none";
-            
+
             if (tempUserData.segment === "YOUNG_EMPLOYED" || tempUserData.segment === "STUDENT") {
                 // Auto-match for easy demo experience
                 const fpIcon = document.getElementById("loginFingerprintSvg");
@@ -370,10 +370,10 @@ function setupEventListeners() {
         sessionStorage.setItem("loggedInUserId", tempUserData.user_id);
         sessionStorage.setItem("loggedInUserSegment", tempUserData.segment);
         sessionStorage.setItem("loggedInUserName", tempUserData.name);
-        
+
         isFpMatched = false;
         tempUserData = null;
-        
+
         checkAuthStatus();
     }
 
@@ -384,13 +384,13 @@ function setupEventListeners() {
             sessionStorage.clear();
             currentUserId = "";
             currentUserSegment = "YOUNG_EMPLOYED";
-            
+
             // Switch back to overview tab status
             document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
             document.querySelector('.nav-item[data-tab="overview"]').classList.add("active");
             document.querySelectorAll(".subtab-content").forEach(content => content.classList.remove("active"));
             document.getElementById("tab-overview").classList.add("active");
-            
+
             checkAuthStatus();
         });
     }
@@ -402,14 +402,14 @@ function setupEventListeners() {
             tabBtns.forEach(b => b.classList.remove("active"));
             const target = e.currentTarget;
             target.classList.add("active");
-            
+
             const tabName = target.getAttribute("data-tab");
-            
+
             // Hide all tab panels
             document.querySelectorAll(".subtab-content").forEach(panel => {
                 panel.classList.remove("active");
             });
-            
+
             // Show target panel
             const activePanel = document.getElementById(`tab-${tabName}`);
             if (activePanel) {
@@ -424,7 +424,7 @@ function setupEventListeners() {
         cb.addEventListener("change", (e) => {
             const category = e.target.getAttribute("data-category");
             const isChecked = e.target.checked;
-            
+
             if (isChecked) {
                 e.target.checked = false; // Revert until authorized
                 launchStepUpAuth(
@@ -450,7 +450,7 @@ function setupEventListeners() {
         saveProfileBtn.addEventListener("click", async () => {
             const newRisk = document.getElementById("settingsRiskProfile").value;
             const newLang = document.getElementById("settingsLanguage").value;
-            
+
             alert(`Profile settings updated!\nRisk profile: ${newRisk}\nLanguage: ${newLang}\n\nWealth health score values will adjust dynamically.`);
             // Trigger recalculation with the new parameters
             if (currentUserData) {
@@ -464,7 +464,7 @@ function setupEventListeners() {
     const verifyBtn = document.getElementById("mfaVerifyBtn");
     const biometricBtn = document.getElementById("biometricAuthBtn");
     const otpInput = document.getElementById("mfaOtpCode");
-    
+
     let simulatedBiometricMatch = false;
 
     biometricBtn.addEventListener("click", () => {
@@ -539,25 +539,25 @@ async function loadDashboard(userId, pageUrl = null) {
         console.log(`Loading profile stats for user: ${userId}`);
         const data = await apiFetch(`${API_BASE}/api/profile/${userId}`) || MOCK_DATA;
         currentUserData = data;
-        
+
         // Sync consent checkboxes with backend state
         syncConsentCheckboxes(data.consents);
-        
+
         // Compute / update WHS score
         await triggerWHSCalculation(data);
-        
+
         // Render net worth snapshot
         renderNetWorthSnapshot(data);
 
         // Render goals card
         renderGoals();
-        
+
         // Render dynamic segment iframe
         updateSegmentIframe(pageUrl || getPageForSegment(currentUserSegment));
-        
+
         // Fetch and render advisory cards
         await fetchAndRenderAdvisoryCards(userId);
-        
+
     } catch (err) {
         console.error("Error loading dashboard data:", err);
     }
@@ -566,7 +566,7 @@ async function loadDashboard(userId, pageUrl = null) {
 function syncConsentCheckboxes(consents) {
     const consentMap = Object.fromEntries(consents.map(c => [c.data_category, c.consent_status]));
     const categories = ["SPENDING_ANALYSIS", "INVESTMENT_DATA", "TAX_PROFILING", "INSURANCE_DATA"];
-    
+
     categories.forEach(cat => {
         const checkbox = document.querySelector(`#consentCheckboxes input[data-category='${cat}']`);
         if (checkbox) {
@@ -580,14 +580,14 @@ async function triggerWHSCalculation(data) {
     const profile = data.profile;
     const isSenior = profile.lifecycle_segment === "SENIOR";
     const totalInvestments = data.total_investments_paise / 100.0;
-    
+
     // Extract totals from transactions list
     const netSalaryTx = data.transactions.find(t => t.spend_category === "SALARY" && t.direction === "C");
     const incomeVal = netSalaryTx ? (netSalaryTx.amount_paise / 100.0) : (isSenior ? 35000.0 : 85000.0);
-    
+
     const taxProfile = data.tax_profile;
     const savingsVal = incomeVal * 0.20; // Heuristic fallback
-    
+
     const reqBody = {
         user_id: profile.user_id,
         income: incomeVal,
@@ -606,14 +606,14 @@ async function triggerWHSCalculation(data) {
         emi_monthly: isSenior ? 0.0 : 15000.0,
         credit_card_utilization_pct: isSenior ? 0.0 : 25.0
     };
-    
+
     try {
         const whs = await apiFetch(`${API_BASE}/api/whs/calculate`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(reqBody)
         });
-        
+
         if (whs) {
             renderWHSGauge(whs.score, whs.pillars, whs.explanations);
             updateAvatarGreeting(profile.name, whs.score, whs.message);
@@ -631,14 +631,14 @@ function renderWHSGauge(score, pillars, explanations) {
     // Animate score text
     const textEl = document.getElementById("whsScoreText");
     const gradeEl = document.getElementById("whsGradeBadge");
-    
+
     const grade = score >= 90 ? "A+" : score >= 80 ? "A" : score >= 65 ? "B" : score >= 50 ? "C" : score >= 35 ? "D" : "F";
     const gradeColor = score >= 90 ? "#10b981" : score >= 80 ? "#22d3ee" : score >= 65 ? "#3b82f6" : score >= 50 ? "#f59e0b" : "#ef4444";
-    
+
     textEl.textContent = score;
     gradeEl.textContent = grade;
     gradeEl.style.color = gradeColor;
-    
+
     // Update SVG stroke-dashoffset
     const fillArc = document.querySelector(".gauge-fill-arc");
     if (fillArc) {
@@ -649,7 +649,7 @@ function renderWHSGauge(score, pillars, explanations) {
         fillArc.style.strokeDashoffset = `${offset}`;
         fillArc.style.stroke = gradeColor;
     }
-    
+
     // Render Pillars
     const whsPillars = document.getElementById("whsPillars");
     const names = {
@@ -659,12 +659,12 @@ function renderWHSGauge(score, pillars, explanations) {
         investment: "Investment SIP",
         debt: "Debt Liability"
     };
-    
+
     const colors = {
         cash_reserve: "#3b82f6", savings_rate: "#10b981",
         insurance: "#f59e0b", investment: "#6366f1", debt: "#ec4899"
     };
-    
+
     whsPillars.innerHTML = Object.entries(pillars).map(([key, val]) => `
         <div class="pillar-row" title="${explanations[key] || ''}">
             <span class="pillar-name">${names[key]}</span>
@@ -726,7 +726,7 @@ function updateAvatarGreeting(userName, score, whsMessage) {
     const avatar = PERSONA_METADATA[currentUserId] || { name: "Arya", tone: "Efficient" };
     document.getElementById("avatarNameHeading").textContent = `${avatar.name} (AI Persona)`;
     document.getElementById("avatarToneBadge").textContent = `Tone: ${avatar.tone}`;
-    
+
     // Render dynamic vector icon for the avatar based on segment
     const svgMap = {
         "YOUNG_EMPLOYED": `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -749,7 +749,7 @@ function updateAvatarGreeting(userName, score, whsMessage) {
         </svg>`
     };
     document.getElementById("avatarEmoji").innerHTML = svgMap[currentUserSegment] || svgMap.YOUNG_EMPLOYED;
-    
+
     // Segment specific greeting customization
     const greetings = {
         "YOUNG_EMPLOYED": `Hello Arjun, your salary of ₹85,000 was splits-ready. Your wealth score is ${score}/100. ${whsMessage}`,
@@ -757,7 +757,7 @@ function updateAvatarGreeting(userName, score, whsMessage) {
         "STUDENT": `Hey Priya! Nova has analyzed your freelance cash credits. Wealth score is ${score}/100. Let's make an emergency fund!`,
         "CHILD": `Hi Rahul! Buddy is watching your goal jar grow! Score: ${score}/100.`
     };
-    
+
     // Cache English greeting for language toggle restoration
     const speechEl = document.getElementById('avatarSpeechText');
     const greeting = greetings[currentUserSegment] || `Welcome back. Score: ${score}/100.`;
@@ -869,13 +869,13 @@ function initTheme() {
     } else {
         document.documentElement.classList.remove("light-mode");
     }
-    
+
     const themeBtn = document.getElementById("themeToggleBtn");
     if (themeBtn) {
         themeBtn.addEventListener("click", () => {
             const isLight = document.documentElement.classList.toggle("light-mode");
             localStorage.setItem("theme", isLight ? "light" : "dark");
-            
+
             document.querySelectorAll("iframe").forEach(syncIframeTheme);
         });
     }
@@ -914,11 +914,11 @@ function launchStepUpAuth(action, authLevel, successCb, failureCb) {
         onSuccess: successCb,
         onFailure: failureCb
     };
-    
+
     // Configure dialog description based on authLevel
     const descEl = document.getElementById("stepUpActionDescription");
     descEl.textContent = `This action requires Level ${authLevel} MFA clearance. Verify your biometric matches and enter the mock passcode '1234' to approve.`;
-    
+
     // Display modal
     const modal = document.getElementById("stepUpAuthModal");
     modal.classList.add("active");
@@ -939,7 +939,7 @@ function triggerSuccessNotification(label, description = null) {
 
 function executeCardAction(cardId, actionUrl, authLevel, actionLabel = 'Action') {
     console.log(`Executing CTA click for card: ${cardId}, actionUrl: ${actionUrl}, level: ${authLevel}`);
-    
+
     if (authLevel > 1) {
         launchStepUpAuth(
             `CTA_CLICK_${cardId}`,
@@ -985,7 +985,7 @@ function renderNetWorthSnapshot(data) {
 
 // ── Goals Renderer ───────────────────────────────────────────────────
 // Expose goal actions globally
-window.addGoalAction = function() {
+window.addGoalAction = function () {
     launchStepUpAuth(
         "ADD_GOAL_AUTHORIZE",
         1,
@@ -1002,7 +1002,7 @@ window.addGoalAction = function() {
     );
 };
 
-window.editGoalAction = function(index) {
+window.editGoalAction = function (index) {
     launchStepUpAuth(
         "EDIT_GOAL_AUTHORIZE",
         1,
@@ -1027,14 +1027,14 @@ window.editGoalAction = function(index) {
     );
 };
 
-window.closeGoalModal = function() {
+window.closeGoalModal = function () {
     document.getElementById("goalModal").classList.remove("active");
 };
 
-window.deleteGoalAction = function() {
+window.deleteGoalAction = function () {
     const indexVal = document.getElementById("goalIndex").value;
     if (indexVal === "") return;
-    
+
     if (confirm("Are you sure you want to delete this goal?")) {
         const idx = parseInt(indexVal);
         const goals = getGoalsList();
@@ -1046,23 +1046,23 @@ window.deleteGoalAction = function() {
     }
 };
 
-window.saveGoalAction = function(event) {
+window.saveGoalAction = function (event) {
     if (event) event.preventDefault();
-    
+
     const indexVal = document.getElementById("goalIndex").value;
     const name = document.getElementById("goalName").value.trim();
     const deadline = document.getElementById("goalDeadline").value.trim();
     const target = parseFloat(document.getElementById("goalTarget").value);
     const current = parseFloat(document.getElementById("goalCurrent").value);
-    
+
     if (!name || !deadline || isNaN(target) || isNaN(current)) {
         alert("Please fill all fields correctly.");
         return;
     }
-    
+
     const goals = getGoalsList();
     const goalData = { name, target, current, deadline };
-    
+
     if (indexVal !== "") {
         const idx = parseInt(indexVal);
         goals[idx] = { ...goals[idx], ...goalData };
@@ -1071,7 +1071,7 @@ window.saveGoalAction = function(event) {
         goals.push(goalData);
         triggerSuccessNotification("Goal Created", `A new goal "${name}" has been successfully initialized and tracked.`);
     }
-    
+
     saveGoalsList(goals);
     closeGoalModal();
     renderGoals();
@@ -1152,7 +1152,7 @@ function openExplainDrawer(cardId) {
             <div style="background: var(--surface-overlay); border-radius: var(--radius-md); padding: var(--space-4);">
                 <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: var(--space-3);">Data sources used</div>
                 <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
-                    ${(card.dataUsed || []).map(d => `<span style="background: rgba(99,102,241,0.1); color: var(--text-accent); border: 1px solid rgba(99,102,241,0.2); font-size: 11px; padding: 3px 10px; border-radius: var(--radius-sm); font-weight: 600;">${d.replace(/_/g,' ')}</span>`).join('')}
+                    ${(card.dataUsed || []).map(d => `<span style="background: rgba(99,102,241,0.1); color: var(--text-accent); border: 1px solid rgba(99,102,241,0.2); font-size: 11px; padding: 3px 10px; border-radius: var(--radius-sm); font-weight: 600;">${d.replace(/_/g, ' ')}</span>`).join('')}
                 </div>
             </div>
             <div style="background: var(--surface-overlay); border-radius: var(--radius-md); padding: var(--space-4);">
